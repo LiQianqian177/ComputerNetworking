@@ -1,12 +1,21 @@
 #pragma once
 
 #include "byte_stream.hh"
+#include <map>
+#include <optional>
+#include <string>
 
 class Reassembler
 {
 public:
   // Construct Reassembler to write into given ByteStream.
-  explicit Reassembler( ByteStream&& output ) : output_( std::move( output ) ) {}
+  explicit Reassembler( ByteStream&& output )
+    : output_( std::move( output ) )
+    , first_unassembled_( 0 )
+    , pending_segments_()
+    , last_index_()
+    , is_last_received_( false )
+  {}
 
   /*
    * Insert a new substring to be reassembled into a ByteStream.
@@ -32,6 +41,7 @@ public:
 
   // How many bytes are stored in the Reassembler itself?
   uint64_t bytes_pending() const;
+  uint64_t count_bytes_pending() const { return bytes_pending(); }
 
   // Access output stream reader
   Reader& reader() { return output_.reader(); }
@@ -42,4 +52,16 @@ public:
 
 private:
   ByteStream output_; // the Reassembler writes to this ByteStream
+
+  // 下一个期望的字节索引（first_unassembled）
+  uint64_t first_unassembled_ = 0;
+
+  // 存储未组装的片段，key是起始索引，value是数据
+  std::map<uint64_t, std::string> pending_segments_;
+
+  // 最后一个字节的索引（如果已知）
+  std::optional<uint64_t> last_index_;
+
+  // 是否已经收到最后一个片段
+  bool is_last_received_ = false;
 };

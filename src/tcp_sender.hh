@@ -4,20 +4,15 @@
 #include "tcp_receiver_message.hh"
 #include "tcp_sender_message.hh"
 
-#include <cstdint>
 #include <functional>
-#include <list>
-#include <memory>
-#include <optional>
+#include <map>
 #include <queue>
 
 class TCPSender
 {
 public:
   /* Construct TCP sender with given default Retransmission Timeout and possible ISN */
-  TCPSender( ByteStream&& input, Wrap32 isn, uint64_t initial_RTO_ms )
-    : input_( std::move( input ) ), isn_( isn ), initial_RTO_ms_( initial_RTO_ms )
-  {}
+  TCPSender( ByteStream&& input, Wrap32 isn, uint64_t initial_RTO_ms );
 
   /* Generate an empty TCPSenderMessage */
   TCPSenderMessage make_empty_message() const;
@@ -36,16 +31,53 @@ public:
 
   // Accessors
   uint64_t sequence_numbers_in_flight() const;  // How many sequence numbers are outstanding?
-  uint64_t consecutive_retransmissions() const; // How many consecutive *re*transmissions have happened?
-  Writer& writer() { return input_.writer(); }
+  uint64_t consecutive_retransmissions() const; // How many consecutive retransmissions have happened?
   const Writer& writer() const { return input_.writer(); }
-
-  // Access input stream reader, but const-only (can't read from outside)
   const Reader& reader() const { return input_.reader(); }
+  Writer& writer() { return input_.writer(); }
 
 private:
-  // Variables initialized in constructor
+  Reader& reader() { return input_.reader(); }
+
   ByteStream input_;
   Wrap32 isn_;
   uint64_t initial_RTO_ms_;
+
+  // 下一个要发送的序列号（绝对序列号）
+  uint64_t next_seqno_ = 0;
+
+  // 接收方窗口的左边界（已确认的序列号，绝对序列号）
+  uint64_t ackno_ = 0;
+
+  // 接收方窗口大小
+  uint64_t window_size_ = 1;
+
+  // 是否已发送 SYN
+  bool syn_sent_ = false;
+
+  // 是否已发送 FIN
+  bool fin_sent_ = false;
+
+  // 存储未确认的段：key 是起始绝对序列号，value 是段和发送时间
+  struct OutstandingSegment
+  {
+    TCPSenderMessage seg {};
+    uint64_t time_sent = 0; // 发送时间（毫秒）
+  };
+  std::map<uint64_t, OutstandingSegment> outstanding_segments_;
+
+  // 当前 RTO 值
+  uint64_t current_RTO_ms_;
+
+  // 重传定时器：已过时间（毫秒）
+  uint64_t timer_elapsed_ = 0;
+
+  // 定时器是否运行
+  bool timer_running_ = false;
+
+  // 连续重传次数
+  uint64_t consecutive_retransmissions_ = 0;
+
+  // 总时间（毫秒）
+  uint64_t total_time_ms_ = 0;
 };
