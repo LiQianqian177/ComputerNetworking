@@ -35,9 +35,9 @@ public:
   const Writer& writer() const { return input_.writer(); }
   const Reader& reader() const { return input_.reader(); }
   Writer& writer() { return input_.writer(); }
+  Reader& reader() { return input_.reader(); }
 
 private:
-  Reader& reader() { return input_.reader(); }
 
   ByteStream input_;
   Wrap32 isn_;

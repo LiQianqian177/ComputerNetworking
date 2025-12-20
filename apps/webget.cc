@@ -1,4 +1,5 @@
 #include "socket.hh"
+#include "tcp_minnow_socket.hh"
 
 #include <cstdlib>
 #include <iostream>
@@ -9,8 +10,28 @@ using namespace std;
 
 void get_URL( const string& host, const string& path )
 {
-  cerr << "Function called: get_URL(" << host << ", " << path << ")\n";
-  cerr << "Warning: get_URL() has not been implemented yet.\n";
+  CS144TCPSocket sock;
+
+  // Connect to the server on port 80
+  sock.connect( { host, "80" } );
+
+  // Send HTTP GET request
+  string request = "GET " + path + " HTTP/1.1\r\n";
+  request += "Host: " + host + "\r\n";
+  request += "Connection: close\r\n";
+  request += "\r\n";
+
+  sock.write( request );
+
+  // Read and output the response
+  string response;
+  while ( !sock.eof() ) {
+    sock.read( response );
+    cout << response;
+    response.clear();
+  }
+
+  sock.close();
 }
 
 int main( int argc, char* argv[] )
