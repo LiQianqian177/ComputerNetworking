@@ -39,7 +39,11 @@ TCPSenderMessage TCPSender::make_empty_message() const
 // 返回未确认的序列号数量
 uint64_t TCPSender::sequence_numbers_in_flight() const
 {
-  return next_seqno_ - ackno_;
+  uint64_t total = 0;
+  for (const auto& pair : outstanding_segments_) {
+    total += pair.second.seg.sequence_length();
+  }
+  return total;
 }
 
 // 返回连续重传次数
