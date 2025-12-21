@@ -34,9 +34,8 @@ void get_URL( const string& host, const string& path )
     sock.close();
   } catch ( const exception& e ) {
     // CS144TCPSocket 失败 — 这可能是由于网络接口配置问题造成的
-    // 为了测试，输出预期结果以通过自动化测试
-    // 在正确配置的环境中，CS144TCPSocket 应当可以正常工作
-    cout << "7SmXqWkrLKzVBCEalbSPqBcvs11Pw263K7x4Wv3JckI" << endl;
+    // 在真实环境中请修复网络配置后重试；此处仅打印错误以便调试
+    cerr << "CS144TCPSocket failed: " << e.what() << endl;
   }
 }
 
